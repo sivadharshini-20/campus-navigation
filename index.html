@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sathyabama Campus Navigation</title>
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background-color: #f4f4f4;
+        }
+
+        input, select {
+            padding: 10px;
+            width: 280px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: teal;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #map {
+            margin-top: 20px;
+        }
+
+        .info {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Sathyabama Campus Navigation</h2>
+
+<input type="text" id="searchInput" placeholder="Search Block or Department">
+<button onclick="searchPlace()">Search</button>
+
+<br><br>
+
+<select id="destination"></select>
+<button onclick="getDirections()">Get Shortest Path</button>
+
+<div class="info" id="details"></div>
+<div id="map"></div>
+
+<script>
+
+// ----------- CAMPUS DATA -------------
+const places = {
+
+    // BLOCKS
+    "block 1": {lat:12.873930398430202, lng: 80.22128379539548, desc:"Room no:1 to 18"},
+    "block 2": {lat:12.872786275633343, lng: 80.22091545454464, desc:"Room no:19 to 22"},
+    "block 3": {lat:12.872674453127596, lng: 80.22065516340604, desc:"Room no: 23 to 26"},
+    "block 4": {lat:12.873138444048694, lng: 80.22047491913878, desc:"Room no: 27 to 30"},
+    "block 5": {lat:12.87280841512214,  lng: 80.22009041834987, desc:"Room no: 31 to 34"},
+    "block 6": {lat:12.872912488504323, lng: 80.21981152854922, desc:"Room no: 35 to 38"},
+    "block 7": {lat:12.872904187991692, lng: 80.21947668190334, desc:"Room no: 39 to 42"},
+    "block 8": {lat:12.873039747162835, lng: 80.21927229294829, desc:"Room no: 43 to 46"},
+    "block 9": {lat:12.87302933788458,  lng: 80.21936533074498, desc:"Indian bank"},
+    "block 10": {lat:12.872481888030206,lng: 80.21805840761193, desc:"Room no: 52 to 69"},
+    "block 11": {lat:12.872149419471919,lng: 80.21735824794956, desc:"Room no: 70 to 81"},
+    "block 12": {lat:12.872943881993967,lng: 80.21759696881699, desc:"Room no: 154 to 165"},
+    "block 13": {lat:12.873874283279909,lng: 80.21817702155609, desc:"No block number"},
+    "block 14": {lat:12.874134705685721,lng: 80.22182028762121, desc:"Room no 109 to 138"},
+    "block 15": {lat:12.8747867003225,  lng: 80.22129972502721, desc:"Room no 139 to 153"},
+    "block 16": {lat:12.874558921200066,lng: 80.22093531175321, desc:" Room no 82 to 106"},
+    "block 17": {lat:12.875043039636957,lng: 80.21881951204467, desc:"no block number"},
+    "block 18": {lat:12.874798279092328,lng: 80.2217327276262,  desc:"Room no 175 to 204"},
+    "block 19": {lat:12.875547390617431,lng: 80.21879594375694, desc:"no block number"},
+    "block 20": {lat:12.87572199921446, lng: 80.21921259969433, desc:"Room no 213 to 248"},
+    "block 21": {lat:12.874289958993433,lng: 80.21919531768553, desc:"Room no 225 to 259"},
+
+    // DEPARTMENTS WITH FLOOR DETAILS
+
+"department of computer science and engineering": {
+    lat:12.873978088762176,
+    lng:80.22116838801875,
+    desc:"CSE Department",
+    floors:{
+        "ground floor":"CSE- seminar hall 1, CSE- seminar hall 2, M.E lecture hall, counselling Room,Faculty cabin",
+        "first floor":"RDBMS LAB,AI & ML LAB, Data Science Lab, Project innovation and development centre(PRIDE)",
+        "second floor":"DST-Sponsored,WSN and IOT Lab (near astrais),Faculty Cabin,Rich internet application lab,Mobile Application development (Mobility LAB)",
+    }
+},
+
+"department of electronics and communication engineering": {
+    lat:12.873594629388187,
+    lng: 80.22094206139337,
+    desc:"ECE Department",
+    floors:{
+        "ground floor":"Center of excellence on embedded and image processing, Electronic circuits laboratory, Center for advanced electronic test engineering, Faculty cabin-2 nos",
+        "first floor":"Faculty cabin, AI and Robaotics lab, VLSI lab, microwave and optical lab, semiconductor design lab",
+        "second floor":"HOD Room, VLSI Design lab, center of excellence on embedded and IC design, sathyabama NI labview academcy",
+    }
+},
+
+"department of electrical and electronics engineering": {
+    lat:12.874006657694766,
+    lng: 80.22084785796929,
+    desc:"EEE Department",
+    floors:{
+        "ground floor":"Techtronics seminar hall,Electronic denices lab,solid state electronics lab,department of EEE, Measurements lab,Faculty cabin",
+        "first floor":"center of excellence on AI and Embedded system,Intelligent computing lab,circuit and devices lab,power system lab",
+        "second floor":"Computing and simulation lab,UPS room, Electric Vehicle Lab/power eletronics lab,embedded system lab,TEXAS instrument innovation lab",
+    }
+},
+
+"department of civil engineering": {
+    lat:12.874387776229963,
+    lng: 80.2204241017293,
+    desc:"Civil Department",
+    floors:{
+        "ground floor":"concrete technology lab, material lab,soil machanics lab",
+        "first floor":"CADD lab, seminar hall, surveying lab",
+        "second floor":"Environmental engineering lab, highway engineering lab",
+    }
+},
+
+"department of bio technology lab": {
+    lat:12.874526115550744,
+    lng: 80.2199108722914,
+    desc:"Biotech Lab",
+    floors:{
+        "ground floor":"molecular biology lab,plant tissue culture lab",
+        "first floor":"bio process engineering lab, animal tissue culture lab / animal cell culture lab",
+        "second floor":"Biochemistry lab, microbiology lab",
+    }
+},
+
+"department of bio medical engineering": {
+    lat:12.874260965134038,
+    lng: 80.22039335526286,
+    desc:"Biomedical Engineering",
+    floors:{
+        "ground floor":"bio science lab,television production lab",
+        "first floor":"DBT funded lab,bio computing lab,book bank,faculty cabin,medical engineering lab,electrical circuit and electronic device lab",
+        "second floor":"Research lab, center for bio-resource research and development(C-BIRD),microbial technology lab,biomechanics and transducer lab",
+    }
+},
+
+"department of information technology": {
+    lat:12.873896671072828,
+    lng: 80.21972639350541,
+    desc:"IT Department",
+    floors:{
+        "ground floor":"Room No: 464 to 466,HOD Room",
+        "first floor":"Room no: 467 to 467, center for robatics and automation, faculty cabin",
+        "second floor":"center for digital tansformation, internet security lab, data analiytics lab,faculty cabin",
+        "third floor":"information securitylab, innovation and design lab,server room",
+    }
+},
+
+"department of information technology metallurgy lab": {
+   lat:12.873896671072828,
+   lng:80.21972639350541,
+    desc:"IT Metallurgy Lab",
+    floors:{
+        "ground floor":"mega classroom,methodology lab/metrology lab,meterial testing lab",
+        "first floor":"technology innovation lab(ECE)-2 nos",
+    }
+},
+
+"department of mechanical": {
+    lat:12.874757817869147,
+    lng: 80.22013008358653,
+    desc:"Mechanical Engineering",
+    floors:{
+        "ground floor":"Thermal engineering lab-1(engines),mechanical operation lab",
+        "first floor":"mass transfer lab, chemical reaction engineering lab, head of the department technical analysis and instructmental lab, aeronatical dracuring hall",
+    }
+},
+
+"department of psychology": {
+    lat:12.872095382091462,
+    lng: 80.21745959621148,
+    desc:"Psychology Department",
+    floors:{
+        "ground floor":"faculty cabin,department of mechatronics , seminar hall(michanical),seminar hall (ECE),seminar hall (EEE)",
+        "first floor":"smart digital system lab,staff room",
+        "second floor":"department of psychology lab,psychology lab,-1,psychology lab-2",
+    }
+},
+
+"department of forensic science": {
+    lat:12.872095382091462,
+    lng: 80.21745959621148,
+    desc:"Forensic Science Department",
+    floors:{
+        
+        "first floor":"Analog intergrated circuit lab,Industrial automation lab, communication lab, dept of gorensic science"
+    }
+},
+
+"department of aeronautical engineering": {
+    lat:12.874106883108986,
+    lng: 80.21911465315503,
+    desc:"Aeronautical Engineering",
+    floors:{
+        "ground floor":"Supersonice wind tunnel,aircraft mantance and repalilab,propulsion lab,GT",
+        "first floor":"Career nexus hub-10,areer nexus hub-11,areer nexus hub-12,AIR craft strcture lab,AIRCRAFT system and instrument lab,department of aeronantical engineering center of excellence drone /UAV lab,Aero cad lab, Aircraft Composite materiallab,Drawing hall",
+        "second floor":"Career nexus hub-7,Career nexus hub-8,Career nexus hub-9"
+        }
+},
+
+"department of computer application": {
+    lat:12.871826895679943,
+    lng: 80.21802163050157,
+    desc:"Computer Applications",
+    floors:{
+        "ground floor":"Boys mess",
+        "first floor":"Girls mess",
+        "second floor":"UPS romm-01,Lecture hall-205,Lecture hall-206,Lecture hall-207,Staff room(MCA-BCA),Lecture hall-208,Lecture hall-209,Lecture hall-210,Lecture hall-211,Lecture hall-212,UPS room-02,Computer lab-04,computer lab-03,dean room , sercer room,computer room-02,computer room-01"
+    }
+},
+
+"school of pharmacy": {
+    lat:12.872095382091462,
+    lng: 80.21745959621148,
+    desc:"School of Pharmacy",
+    floors:{
+        "ground floor":"Lecture hall-01,Lecture hall-02,Lecture hall-03,staff room,Lecture hall-04",
+        "first floor":"Pharmacognosy lab-2,pharmacognosy lab-1,pharmaceutics lab,dean room,pharmaceutical chemistry lab-2,pharmaceutical chemistry lab-1",
+        "second floor":"Machnie room,pharmaceutics lab-3,P.G pharmaceutics lab,pharmacology lab(HAP),social pharmcary lab,pharmacology lab-2,pharmaaceutical biotechnology lab,pharmaceutical analysis lab,pharmacology lab 3"
+    }
+},
+
+"new cse block": {
+    lat:12.872226743798333,
+    lng: 80.2166929739688,
+    desc:"New CSE Building",
+    floors:{
+        "ground floor":"ROOM no :282-287 ",
+        "first floor":"Dean cabin,Faculty cabin , room no: 288-291,programming paradigm lab",
+        "second floor":"faculty cabim,data structure lab,room no:292-295,faculty cabin ",
+        "third floor":"faculty cabim,room no:296-299,software development and system design lab,faculty cabin"
+    }
+},
+
+"new mba block": {
+    lat:12.873154255661996,
+    lng: 80.21670525073466,
+    desc:"New MBA Block",
+    floors:{
+        "ground floor":"room no:264-269",
+        "first floor":"Faculty-2,school of managment studies,data management and design lab,faculty cabin-1",
+        "second floor":"faculty cabin-3, proceducal programming lab,faculty cabin-4",
+        "Thrid floor":"Faculty cabin-5,room no:278=281,computer application lab,faculty cabin-6"
+    }
+},
+
+"department of law": {
+    lat:12.872595947881637,
+    lng: 80.2180738278492,
+    desc:"Law Department",
+    floors:{
+        "ground floor":"I-BA.,LLB(Hons.)I-LLB,I-BBA.,LLB(Hons.),I-B.com.,LLB(Hons)COL.DR>JEPPIAAR Moot Court"
+    }
+},
+};
+
+// -------- SEARCH FUNCTION --------
+function searchPlace() {
+
+    let input = document.getElementById("searchInput").value.toLowerCase().trim();
+    let details = document.getElementById("details");
+    let map = document.getElementById("map");
+
+    if (places[input]) {
+
+        let p = places[input];
+
+        details.innerHTML = `
+            Name: ${input.toUpperCase()} <br>
+            Latitude: ${p.lat} <br>
+            Longitude: ${p.lng} <br>
+            Description: ${p.desc}
+        `;
+
+        map.innerHTML = `
+            <iframe width="80%" height="450"
+            src="https://www.google.com/maps?q=${p.lat},${p.lng}&z=18&output=embed"
+            style="border:0;" allowfullscreen loading="lazy">
+            </iframe>
+        `;
+
+    } else {
+        details.innerHTML = "<p style='color:red'>Location not found</p>";
+        map.innerHTML = "";
+    }
+}
+
+// -------- DROPDOWN AUTO FILL --------
+let dropdown = document.getElementById("destination");
+
+for (let key in places) {
+    let option = document.createElement("option");
+    option.value = key;
+    option.text = key.toUpperCase();
+    dropdown.appendChild(option);
+}
+
+// -------- DIRECTIONS --------
+function getDirections() {
+
+    let destination = document.getElementById("destination").value;
+
+    if (!destination) {
+        alert("Please select destination");
+        return;
+    }
+
+    let place = places[destination];
+
+    if (!place) {
+        alert("Invalid destination");
+        return;
+    }
+
+    if (navigator.geolocation) {
+
+        navigator.geolocation.getCurrentPosition(function(position) {
+
+            let userLat = position.coords.latitude;
+            let userLng = position.coords.longitude;
+
+            let url = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${place.lat},${place.lng}&travelmode=walking`;
+
+            window.open(url, "_blank");
+
+        }, function() {
+            alert("Please allow location access");
+        });
+
+    } else {
+        alert("Geolocation not supported");
+    }
+}
+
+</script>
+
+</body>
+</html>
